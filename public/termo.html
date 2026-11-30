@@ -1,0 +1,29 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Termos de adicional</title>
+<style>body{font-family:Arial,sans-serif;margin:0;background:#f4f6f8;color:#1f2937}main{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:16px;margin-bottom:16px}h1{font-size:20px;margin:0 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:6px;border-bottom:1px solid #e5e7eb}
+input{padding:6px;border:1px solid #9ca3af;border-radius:6px}button{background:#1f4e78;color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+.sub{color:#6b7280}pre{background:#f3f4f6;padding:8px;border-radius:6px;white-space:pre-wrap;font-size:12px}.wrap{overflow-x:auto}</style></head>
+<body><main>
+<div class="card"><h1>Termos de periculosidade e insalubridade</h1><p class="sub" id="cfg">Carregando...</p></div>
+<div class="card"><b>Disparo manual (simula o Integration Center)</b><br><br>
+<input id="uid" placeholder="userId do colaborador"> <button onclick="disparar()">Disparar</button>
+<pre id="saida" hidden></pre></div>
+<div class="card wrap"><table><thead><tr><th>Envelope</th><th>Colaborador</th><th>Posição</th><th>Gestor</th><th>Status</th><th>Criado</th></tr></thead><tbody id="lista"></tbody></table></div>
+</main><script>
+const e = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function carregar() {
+  const r = await fetch('/api/termo').then((x) => x.json());
+  document.getElementById('cfg').textContent = (r.sfConfigurado ? 'SuccessFactors configurado: lê a movimentação e grava o termo no perfil.' : 'SuccessFactors NÃO configurado: o disparo usa dados de teste e nada é gravado no SF.') + (r.banco ? '' : ' Sem banco: dados em memória.');
+  document.getElementById('lista').innerHTML = (r.termos || []).map((t) => `<tr><td><a href="/termo/${e(t.id)}">${e(t.id)}</a></td><td>${e(t.nome)} (${e(t.userId)})</td><td>${e(t.posicao)}</td><td>${e(t.gestor && t.gestor.nome)}</td><td>${e(t.status)}${t.sf && t.sf.erro ? '<br><small>' + e(t.sf.erro) + '</small>' : ''}</td><td>${e(new Date(t.criadoEm).toLocaleString('pt-BR'))}</td></tr>`).join('') || '<tr><td colspan="6">Nenhum termo ainda.</td></tr>';
+}
+async function disparar() {
+  const userId = document.getElementById('uid').value.trim();
+  if (!userId) return;
+  const body = { userId, periculosidade: true, nome: 'Colaborador de teste', gestorNome: 'Gestor de teste' };
+  const r = await fetch('/api/termo/disparo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((x) => x.json());
+  const s = document.getElementById('saida'); s.hidden = false; s.textContent = JSON.stringify(r, null, 2);
+  carregar();
+}
+carregar();
+</script></body></html>

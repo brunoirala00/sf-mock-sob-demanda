@@ -1,9 +1,25 @@
 {
   "rewrites": [
-    { "source": "/sob-demanda/:tipo", "destination": "/api/docs/:tipo" },
-    { "source": "/banco-horas", "destination": "/banco-horas.html" }
+    {
+      "source": "/sob-demanda/:tipo",
+      "destination": "/api/docs/:tipo"
+    },
+    {
+      "source": "/banco-horas",
+      "destination": "/banco-horas.html"
+    },
+    {
+      "source": "/termo",
+      "destination": "/termo.html"
+    },
+    {
+      "source": "/termo/:id",
+      "destination": "/api/termo/:id"
+    }
   ],
   "functions": {
-    "api/**/*.js": { "includeFiles": "data/**" }
+    "api/**/*.js": {
+      "includeFiles": "data/**"
+    }
   }
 }
