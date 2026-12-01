@@ -20,23 +20,47 @@ function pagina(t, msg) {
   const d = t.dados;
   const tipo = [d.periculosidade && 'periculosidade', d.insalubridade && 'insalubridade'].filter(Boolean).join(' e ');
   const assinado = t.status !== 'PENDENTE';
-  const sfInfo = t.sf ? (t.sf.erro ? `<p class="erro">Falha ao gravar no SuccessFactors: ${esc(t.sf.erro)}</p>` : `<p class="ok">Gravado no perfil do colaborador (anexo ${esc(t.sf.attachmentId)}).</p>`) : '';
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Assinatura do termo</title>
-<style>body{font-family:Arial,sans-serif;margin:0;background:#f4f6f8;color:#1f2937}main{max-width:760px;margin:0 auto;padding:16px}
-.card{background:#fff;border:1px solid #d1d5db;border-radius:8px;padding:20px;margin-bottom:16px}h1{font-size:20px;margin:0 0 4px}
-.sub{color:#6b7280;margin:0 0 12px}iframe{width:100%;height:560px;border:1px solid #d1d5db;border-radius:6px}
-label{display:block;margin:12px 0 4px;font-weight:bold}input[type=text]{width:100%;padding:8px;border:1px solid #9ca3af;border-radius:6px;box-sizing:border-box}
-button{margin-top:14px;background:#1f4e78;color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:15px;cursor:pointer}
-.ok{color:#166534;font-weight:bold}.erro{color:#b91c1c;font-weight:bold}.tag{display:inline-block;padding:2px 8px;border-radius:10px;background:#e5e7eb;font-size:12px}</style></head>
-<body><main><div class="card"><h1>Termo de ciência: adicional de ${esc(tipo)}</h1>
-<p class="sub">Colaborador ${esc(d.nome)} (${esc(d.userId)}) · Posição ${esc(d.posicao)} · Gestor ${esc(d.gestor && d.gestor.nome)}</p>
-<span class="tag">${esc(t.status)}</span> <span class="tag">Envelope ${esc(t.id)}</span>
-${msg ? `<p class="${msg.tipo}">${esc(msg.texto)}</p>` : ''}${sfInfo}</div>
-<div class="card"><iframe src="/termo/${esc(t.id)}?pdf=1" title="Termo em PDF"></iframe></div>
-${assinado ? `<div class="card"><p class="ok">Assinado por ${esc(t.assinatura.nome)} em ${esc(new Date(t.assinado_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }))}.</p></div>` :
-`<div class="card"><form method="post"><label for="nome">Nome completo do gestor</label><input id="nome" name="nome" type="text" required value="${esc(d.gestor && d.gestor.nome)}">
-<label><input type="checkbox" name="ciente" required> Li o termo e assino como gestor responsável.</label><button type="submit">Assinar</button></form>
-<p class="sub">Simulação de assinatura eletrônica, sem valor jurídico.</p></div>`}
+  const quando = (v) => new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
+  const gestor = d.gestor && d.gestor.nome;
+  let aviso = '';
+  if (msg && msg.tipo === 'erro') aviso = `<p class="erro">${esc(msg.texto)}</p>`;
+  if (t.sf && t.sf.erro) aviso += `<p class="erro">Assinado, mas não foi possível gravar no SuccessFactors: ${esc(t.sf.erro)}</p>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Termo de ciência - ${esc(d.nome)}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#222;font:15px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.topo{border-bottom:1px solid #ddd;padding:12px 20px;font-size:14px;color:#555}
+main{max-width:720px;margin:0 auto;padding:24px 20px 40px}
+h1{font-size:20px;font-weight:600;margin:0 0 16px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0 0 20px}
+dt{color:#666}dd{margin:0}
+iframe{width:100%;height:520px;border:1px solid #ccc}
+.assinar{margin-top:20px;padding-top:20px;border-top:1px solid #ddd}
+label{display:block;margin-bottom:6px}
+input[type=text]{width:100%;max-width:360px;padding:8px;font:inherit;border:1px solid #999;border-radius:3px}
+.check{display:flex;gap:8px;align-items:flex-start;margin:14px 0}
+.check input{margin-top:4px}
+button{background:#0a5aa8;color:#fff;border:0;border-radius:3px;padding:9px 20px;font:inherit;cursor:pointer}
+button:hover{background:#084a8a}
+.feito{margin-top:20px;padding:12px 14px;border:1px solid #b7d7b9;background:#f1f8f1}
+.erro{color:#b00020}
+.rodape{margin-top:28px;font-size:12px;color:#888}
+@media(max-width:560px){dl{grid-template-columns:1fr}dt{margin-top:6px}iframe{height:420px}}
+</style></head>
+<body><div class="topo">Assinatura de documento</div><main>
+<h1>Termo de ciência do adicional de ${esc(tipo)}</h1>
+<dl><dt>Colaborador</dt><dd>${esc(d.nome)} (${esc(d.userId)})</dd>
+<dt>Posição</dt><dd>${esc(d.posicao)}</dd>
+<dt>Data da movimentação</dt><dd>${esc(d.dataMovimentacao ? d.dataMovimentacao.split('-').reverse().join('/') : '')}</dd>
+<dt>Gestor</dt><dd>${esc(gestor)}</dd></dl>
+<iframe src="/termo/${esc(t.id)}?pdf=1" title="Termo em PDF"></iframe>
+${aviso}
+${assinado
+  ? `<div class="feito">Documento assinado por ${esc(t.assinatura.nome)} em ${esc(quando(t.assinado_em))}.${t.sf && !t.sf.erro ? ' Uma cópia foi arquivada no perfil do colaborador.' : ''}</div>`
+  : `<form method="post" class="assinar"><label for="nome">Nome completo</label><input id="nome" name="nome" type="text" required value="${esc(gestor)}">
+<div class="check"><input id="ciente" type="checkbox" name="ciente" required><label for="ciente">Li o documento e estou ciente do seu conteúdo.</label></div>
+<button type="submit">Assinar</button></form>`}
+<p class="rodape">Documento ${esc(t.id)}. Ambiente de teste, sem valor jurídico.</p>
 </main></body></html>`;
 }
 
