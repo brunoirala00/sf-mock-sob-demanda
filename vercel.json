@@ -15,6 +15,10 @@
     {
       "source": "/termo/:id",
       "destination": "/api/termo/:id"
+    },
+    {
+      "source": "/arquivo/:id",
+      "destination": "/api/arquivo/:id"
     }
   ],
   "functions": {
