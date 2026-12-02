@@ -1,8 +1,8 @@
-// Simula o web service do Senior: o CPI chama em SOAP (envelope com tipo + userId)
-// e o Senior responde em JSON com o PDF em base64. Dados fictícios.
+// Simula o web service do Senior: o CPI chama em SOAP (executarelatorio; tipo e userId opcionais)
+// e responde no mesmo formato do Senior real (executarelatorioResponse com retornobase64). Dados fictícios.
 // POST /api/senior/soap  (Content-Type: text/xml)
 // <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ser="http://services.senior.com.br">
-//   <soapenv:Body><ser:GerarRelatorio><parameters><tipo>declaracao-vinculo</tipo><userId>xxx</userId></parameters></ser:GerarRelatorio></soapenv:Body>
+//   <soapenv:Body><ser:executarelatorio><user/><password/><encryption>0</encryption><parameters><tipo>declaracao-vinculo</tipo><userId>xxx</userId></parameters></ser:executarelatorio></soapenv:Body>
 // </soapenv:Envelope>
 const { gerar, TIPOS } = require('../../lib/relatorios');
 
@@ -44,20 +44,22 @@ function fault(res, status, msg) {
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return fault(res, 405, 'Use POST com envelope SOAP');
   const xml = await lerCorpo(req);
-  const tipo = tag(xml, 'tipo');
-  const userId = tag(xml, 'userId');
-  if (!tipo || !TIPOS[tipo] || !userId) {
-    return fault(res, 400, `Informe tipo e userId. Tipos: ${Object.keys(TIPOS).join(', ')}`);
-  }
+  // O WS real do Senior (executarelatorio) não tem parâmetro de colaborador.
+  // Aqui tipo e userId são opcionais, com padrão, para o teste ponta a ponta.
+  const tipo = tag(xml, 'tipo') || tag(xml, 'flowName') || 'declaracao-vinculo';
+  const userId = tag(xml, 'userId') || tag(xml, 'flowInstanceID') || 'colaborador-teste';
+  if (!TIPOS[tipo]) return fault(res, 400, `Tipo inválido. Tipos: ${Object.keys(TIPOS).join(', ')}`);
   let r;
   try { r = await gerar(tipo, userId); }
   catch (e) { return fault(res, 502, 'Falha ao gerar o relatório simulado: ' + e.message); }
+  const b64 = r.pdf.toString('base64');
+  // Mesmo formato de resposta do Senior (executarelatorioResponse/result).
   res.statusCode = 200;
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.end(JSON.stringify({
-    tipo,
-    matricula: r.matricula,
-    nomeArquivo: `${tipo}-${r.matricula}.pdf`,
-    pdfBase64: r.pdf.toString('base64'),
-  }));
+  res.setHeader('Content-Type', 'text/xml; charset=utf-8');
+  res.end('<?xml version="1.0" encoding="UTF-8"?>'
+    + '<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body>'
+    + `<ns2:executarelatorioResponse xmlns:ns2="${NS}"><result>`
+    + '<erroExecucao xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:nil="true"/>'
+    + `<retornobase64>${b64}</retornobase64><retornopdf>${b64}</retornopdf>`
+    + '</result></ns2:executarelatorioResponse></S:Body></S:Envelope>');
 };
