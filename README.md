@@ -9,6 +9,21 @@ clique no link → serviço identifica o usuário → "Senior" gera o PDF na hor
 | --- | --- | --- |
 | `GET /sob-demanda/<tipo>?userId=<userId SF>` | App Router + CPI (o que o link do SF chama) | PDF inline |
 | `GET /api/senior/relatorio?tipo=<tipo>&userId=<userId SF>` | Web service do Senior | JSON com o PDF em base64 |
+| `POST /senior/soap` (envelope `executarelatorio`; `tipo` e `userId` opcionais) | Web service do Senior (o que o CPI chama) | XML igual ao Senior real (`result/retornobase64`) |
+
+Exemplo de request SOAP:
+
+```xml
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ser="http://services.senior.com.br">
+  <soapenv:Body>
+    <ser:GerarRelatorio>
+      <parameters><tipo>declaracao-vinculo</tipo><userId>usuario.teste</userId></parameters>
+    </ser:GerarRelatorio>
+  </soapenv:Body>
+</soapenv:Envelope>
+```
+
+No CPI, o base64 sai do JSON (`$.pdfBase64`) e passa pelo Base64 Decoder. Erros de entrada voltam como SOAP Fault.
 
 Tipos: `declaracao-vinculo`, `saldo-banco-horas`, `horarios-jornada`.
 

@@ -19,6 +19,10 @@
     {
       "source": "/arquivo/:id",
       "destination": "/api/arquivo/:id"
+    },
+    {
+      "source": "/senior/soap",
+      "destination": "/api/senior/soap"
     }
   ],
   "functions": {

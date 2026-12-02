@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const docs = require('./api/docs/[tipo].js');
 const senior = require('./api/senior/relatorio.js');
+const seniorSoap = require('./api/senior/soap.js');
 const banco = require('./api/banco-horas/index.js');
 const termoDisparo = require('./api/termo/disparo.js');
 const termoLista = require('./api/termo/index.js');
@@ -14,6 +15,7 @@ http.createServer((req, res) => {
   const p = new URL(req.url, 'http://local').pathname;
   if (p.startsWith('/sob-demanda/') || p.startsWith('/api/docs/')) return docs(req, res);
   if (p === '/api/senior/relatorio') return senior(req, res);
+  if (p === '/api/senior/soap' || p === '/senior/soap') return seniorSoap(req, res);
   if (p === '/api/banco-horas') return banco(req, res);
   if (p === '/api/termo/disparo') return termoDisparo(req, res);
   if (p === '/api/termo') return termoLista(req, res);
