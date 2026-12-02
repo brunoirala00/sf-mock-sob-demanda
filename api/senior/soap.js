@@ -1,5 +1,5 @@
-// Simula o web service SOAP do Senior: recebe tipo + userId num envelope SOAP
-// e devolve o PDF em base64 dentro da resposta SOAP. Dados fictícios.
+// Simula o web service do Senior: o CPI chama em SOAP (envelope com tipo + userId)
+// e o Senior responde em JSON com o PDF em base64. Dados fictícios.
 // POST /api/senior/soap  (Content-Type: text/xml)
 // <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:ser="http://services.senior.com.br">
 //   <soapenv:Body><ser:GerarRelatorio><parameters><tipo>declaracao-vinculo</tipo><userId>xxx</userId></parameters></ser:GerarRelatorio></soapenv:Body>
@@ -53,14 +53,11 @@ module.exports = async (req, res) => {
   try { r = await gerar(tipo, userId); }
   catch (e) { return fault(res, 502, 'Falha ao gerar o relatório simulado: ' + e.message); }
   res.statusCode = 200;
-  res.setHeader('Content-Type', 'text/xml; charset=utf-8');
-  res.end(envelope(
-    '<ser:GerarRelatorioResponse><result>'
-    + `<tipo>${esc(tipo)}</tipo>`
-    + `<matricula>${esc(r.matricula)}</matricula>`
-    + `<nomeArquivo>${esc(`${tipo}-${r.matricula}.pdf`)}</nomeArquivo>`
-    + `<pdfBase64>${r.pdf.toString('base64')}</pdfBase64>`
-    + '<erroExecucao/>'
-    + '</result></ser:GerarRelatorioResponse>',
-  ));
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify({
+    tipo,
+    matricula: r.matricula,
+    nomeArquivo: `${tipo}-${r.matricula}.pdf`,
+    pdfBase64: r.pdf.toString('base64'),
+  }));
 };
