@@ -9,7 +9,7 @@ clique no link → serviço identifica o usuário → "Senior" gera o PDF na hor
 | --- | --- | --- |
 | `GET /sob-demanda/<tipo>?userId=<userId SF>` | App Router + CPI (o que o link do SF chama) | PDF inline |
 | `GET /api/senior/relatorio?tipo=<tipo>&userId=<userId SF>` | Web service do Senior | JSON com o PDF em base64 |
-| `POST /senior/soap` (envelope SOAP com `tipo` e `userId`) | Web service do Senior (o que o CPI chama, request SOAP) | JSON com `pdfBase64` |
+| `POST /senior/soap` (envelope `executarelatorio`; `tipo` e `userId` opcionais) | Web service do Senior (o que o CPI chama) | XML igual ao Senior real (`result/retornobase64`) |
 
 Exemplo de request SOAP:
 
