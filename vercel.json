@@ -5,6 +5,10 @@
       "destination": "/api/docs/:tipo"
     },
     {
+      "source": "/router/:tipo",
+      "destination": "/api/router/:tipo"
+    },
+    {
       "source": "/banco-horas",
       "destination": "/banco-horas.html"
     },
